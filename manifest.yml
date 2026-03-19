@@ -1,0 +1,32 @@
+modules:
+  jira:actionValidator:
+    - key: block-issue-subtask-type-conversion-validator
+      action: workItemTypeChanged
+
+      # The following context variables are available in the validation expression:
+      # - user (User): The user that wants to perform the action.
+      # - issue (Issue): The issue being modified.
+      # - project (Project): The project the issue belongs to.
+      # - newIssueType (String): The new issue type ID that the work item is being changed to.
+      # References: 
+      #   - https://developer.atlassian.com/platform/forge/manifest-reference/modules/jira-action-validator/#workitemtypechanged
+      #   - https://developer.atlassian.com/cloud/jira/platform/jira-expressions-type-reference/
+      expression: |
+        let oldIssueType = issue.issueType.id + ''; // convert numeric type ID to string for comparison with subtaskTypes array
+        
+        // list of subtask issue type IDs -- update this list when new subtask types are created
+        let subtaskTypes = ['10102', '10283'];
+        let oldTypeIsSubtask = subtaskTypes.includes(oldIssueType);
+        let newTypeIsSubtask = subtaskTypes.includes(newIssueType);
+        
+        // prohibit conversion between subtask and non-subtask issue types 
+        return newTypeIsSubtask == oldTypeIsSubtask;
+      
+      errorMessage: You can not convert between subtask and non-subtask types.
+
+app:
+  runtime:
+    name: nodejs24.x
+    memoryMB: 256
+    architecture: arm64
+  id: ari:cloud:ecosystem::app/4c1014fb-d220-4a19-af14-70004506cfe7
